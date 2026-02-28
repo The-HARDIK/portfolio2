@@ -59,8 +59,8 @@ export default function ContactSection() {
   const contacts = [
     { label: 'EMAIL', value: 'hardik.agarwal253@gmail.com', href: 'mailto:hardik.agarwal253@gmail.com' },
     { label: 'PHONE', value: '+91 99285 86070', href: 'tel:+919928586070' },
-    { label: 'LINKEDIN', value: 'linkedin.com/in/hardik', href: 'https://www.linkedin.com/in/hardik' },
-    { label: 'GITHUB', value: 'github.com/The-HARDIK', href: 'https://github.com/The-HARDIK' },
+    { label: 'LINKEDIN', value: 'Hardik Agarwal', href: 'www.linkedin.com/in/hardik-agar' },
+    { label: 'GITHUB', value: 'The-HARDIK', href: 'https://github.com/The-HARDIK' },
   ];
 
   return (
