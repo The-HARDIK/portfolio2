@@ -67,7 +67,7 @@ export default function HeroSection() {
         </div>
 
         <p data-hero style={{ color: 'var(--grey)', fontSize: '1rem', lineHeight: 1.7, maxWidth: '420px', fontFamily: 'var(--font-display)' }}>
-          2nd year CSE student at VIT Vellore. Vice Chairperson of IEEE PELS Chapter.
+          3rd year CSE student at VIT Vellore. Vice Chairperson of IEEE PELS Chapter.
           Building things at the intersection of code and leadership.
         </p>
 
@@ -90,7 +90,7 @@ export default function HeroSection() {
         {/* Stats */}
         <div data-hero style={{ display: 'flex', gap: '2.5rem', marginTop: '3rem' }}>
           {[
-            { value: '7.4', label: 'CGPA' },
+            { value: '7.6', label: 'CGPA' },
             { value: '250+', label: 'Hackathon Participants' },
             { value: '2nd', label: 'Year @ VIT' },
           ].map((stat) => (
