@@ -34,10 +34,10 @@ const projects = [
 const timeline = [
   { year: '2022', title: 'Class X', sub: 'SVM Public School — 75%', side: 'left' },
   { year: '2024', title: 'Class XII', sub: 'SVM Public School — 67%', side: 'right' },
-  { year: '2024', title: 'B.Tech CSE', sub: 'VIT Vellore — CGPA 7.4', side: 'left' },
+  { year: '2024', title: 'B.Tech CSE', sub: 'VIT Vellore — CGPA 7.6', side: 'left' },
   { year: '2024', title: 'IEEE PELS — Vice Chairperson', sub: 'Leading technical workshops & hackathons', side: 'right' },
   { year: '2025', title: 'Hackathon Platform', sub: 'Built registration system for 200+ participants', side: 'left' },
-  { year: '2026', title: 'Present', sub: '2nd Year @ VIT · Seeking internships', side: 'right' },
+  { year: '2026', title: 'Present', sub: '3rd Year @ VIT · Seeking internships', side: 'right' },
 ];
 
 const skills = [
