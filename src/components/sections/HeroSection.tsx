@@ -91,8 +91,8 @@ export default function HeroSection() {
         <div data-hero style={{ display: 'flex', gap: '2.5rem', marginTop: '3rem' }}>
           {[
             { value: '7.6', label: 'CGPA' },
-            { value: '250+', label: 'Hackathon Participants' },
-            { value: '2nd', label: 'Year @ VIT' },
+            // { value: '250+', label: 'Hackathon Participants' },
+            { value: '3rd', label: 'Year @ VIT' },
           ].map((stat) => (
             <div key={stat.label}>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 800, color: 'var(--purple)' }}>
