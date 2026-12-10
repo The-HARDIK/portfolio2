@@ -1,190 +1,234 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+
+import { useState } from 'react';
+import { CONTACT_SECTION, SITE } from '@/lib/content';
+import Reveal from '@/components/ui/Reveal';
+import MagneticButton from '@/components/ui/MagneticButton';
+import { useToast } from '@/components/ui/Toast';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ContactSection() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [visible, setVisible] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState('')
+  const { showToast } = useToast();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setVisible(true); },
-      { threshold: 0.1 }
-    );
-    if (sectionRef.current) observer.observe(sectionRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  
-
-  const validateEmail = (email: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE.email);
+      showToast('Email copied.');
+    } catch {
+      const mailEl = document.getElementById('mail');
+      if (mailEl) {
+        const range = document.createRange();
+        range.selectNodeContents(mailEl);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        showToast('Selected. Press Ctrl/⌘ + C.');
+      }
+    }
   };
 
-  const handleSubmit = async () => {
-    setError('');
-    if (!form.name.trim()) { setError('Please enter your name.'); return; }
-    if (!form.email.trim()) { setError('Please enter your email.'); return; }
-    if (!validateEmail(form.email)) { setError('Please enter a valid email address.'); return; }
-    if (!form.message.trim()) { setError('Please enter a message.'); return; }
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (submitting) return;
 
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedName) {
+      showToast('Please enter your name.', 'error');
+      return;
+    }
+    if (!trimmedEmail || !EMAIL_RE.test(trimmedEmail)) {
+      showToast('Please enter a valid email address.', 'error');
+      return;
+    }
+    if (trimmedMessage.length < 2) {
+      showToast('Please enter a message.', 'error');
+      return;
+    }
+
+    setSubmitting(true);
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          message: trimmedMessage,
+          website,
+        }),
       });
-      if (res.ok) setSent(true);
-      else setError('Something went wrong. Try again.');
-    } catch (e) {
-      setError('Something went wrong. Try again.');
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        showToast(data.error || 'Could not send message. Try again.', 'error');
+        return;
+      }
+      setName('');
+      setEmail('');
+      setMessage('');
+      setWebsite('');
+      showToast('Message sent. I will get back to you soon.');
+    } catch {
+      showToast('Network error. Please try emailing directly.', 'error');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const inputStyle: React.CSSProperties = {
-    width: '100%',
-    background: 'rgba(10,22,40,0.8)',
-    border: '1px solid rgba(168,85,247,0.2)',
-    color: 'var(--white)',
-    padding: '0.9rem 1.2rem',
-    fontFamily: 'var(--font-mono)',
-    fontSize: '0.85rem',
-    outline: 'none',
-    transition: 'border-color 0.3s',
-    display: 'block',
-  };
-
-  const contacts = [
-    { label: 'EMAIL', value: 'hardik.agarwal253@gmail.com', href: 'mailto:hardik.agarwal253@gmail.com' },
-    { label: 'PHONE', value: '+91 99285 86070', href: 'tel:+919928586070' },
-    { label: 'LINKEDIN', value: 'linkedin.com/in/hardik', href: 'https://www.linkedin.com/in/hardik' },
-    { label: 'GITHUB', value: 'github.com/The-HARDIK', href: 'https://github.com/The-HARDIK' },
-  ];
-
   return (
-    <section
-      ref={sectionRef}
-      id="contact"
-      style={{ position: 'relative', zIndex: 10, background: 'var(--navy)', borderTop: '1px solid rgba(168,85,247,0.15)', padding: '6rem 0', minHeight: '100vh', display: 'flex', alignItems: 'center' }}
-    >
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 4rem', width: '100%' }}>
-
-        {/* Header */}
-        <div style={{ marginBottom: '4rem', opacity: visible ? 1 : 0, transform: visible ? 'translateY(0)' : 'translateY(30px)', transition: 'all 0.8s ease' }}>
-          <p style={{ fontFamily: 'var(--font-mono)', color: 'var(--purple)', fontSize: '0.85rem', letterSpacing: '0.3em', marginBottom: '0.5rem' }}>03 / CONTACT</p>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: 800, color: 'var(--white)', lineHeight: 1.1 }}>
-            Let&apos;s{' '}
-            <span style={{ color: 'var(--purple)', textShadow: '0 0 30px rgba(168,85,247,0.4)' }}>Connect</span>
-          </h2>
-          <p style={{ fontFamily: 'var(--font-display)', color: 'var(--grey)', fontSize: '1rem', marginTop: '1rem', maxWidth: '500px', lineHeight: 1.7 }}>
-            Looking for internship opportunities in software development or management. Open to collaborations, projects, and conversations.
-          </p>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4rem' }}>
-
-          {/* Left — contact info */}
-          <div style={{ opacity: visible ? 1 : 0, transform: visible ? 'translateX(0)' : 'translateX(-30px)', transition: 'all 0.8s ease 0.2s' }}>
-            <div style={{ marginBottom: '2.5rem' }}>
-              {contacts.map((c, i) => (
-                <a
-                  key={c.label}
-                  href={c.href}
-                  target={c.href.startsWith('http') ? '_blank' : undefined}
-                  rel="noreferrer"
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.2rem 0', borderBottom: '1px solid rgba(168,85,247,0.1)', textDecoration: 'none', transition: 'all 0.3s', opacity: visible ? 1 : 0, transform: visible ? 'translateX(0)' : 'translateX(-20px)', transitionDelay: `${0.3 + i * 0.1}s` }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.paddingLeft = '0.5rem'; (e.currentTarget as HTMLAnchorElement).style.borderBottomColor = 'rgba(168,85,247,0.4)'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.paddingLeft = '0'; (e.currentTarget as HTMLAnchorElement).style.borderBottomColor = 'rgba(168,85,247,0.1)'; }}
-                >
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--purple)', letterSpacing: '0.2em' }}>{c.label}</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--white)' }}>{c.value}</span>
-                </a>
-              ))}
-            </div>
-
-            <a
-              href="/resume.pdf"
-              download
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', padding: '1rem 2rem', border: '1px solid var(--purple)', color: 'var(--purple)', fontFamily: 'var(--font-mono)', fontSize: '0.85rem', letterSpacing: '0.2em', textTransform: 'uppercase', textDecoration: 'none', transition: 'all 0.3s' }}
-              onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.background = 'var(--purple)'; (e.currentTarget as HTMLAnchorElement).style.color = 'var(--navy)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.background = 'transparent'; (e.currentTarget as HTMLAnchorElement).style.color = 'var(--purple)'; }}
+    <>
+      <section id="contact" className="wrap">
+        <div className="contact-grid">
+          <Reveal>
+            <p className="eyebrow">
+              <span className="dot" /> {CONTACT_SECTION.eyebrow}
+            </p>
+            <h2 className="giant" style={{ marginTop: 18 }}>
+              {CONTACT_SECTION.headingLead}{' '}
+              <span>{CONTACT_SECTION.headingOutline}</span>
+            </h2>
+            <p
+              className="sub"
+              style={{
+                marginTop: 20,
+                maxWidth: '46ch',
+                color: 'var(--mute)',
+                fontSize: '1.0625rem',
+              }}
             >
-              ↓ Download Resume
-            </a>
-
-            <div style={{ marginTop: '2.5rem', padding: '1.5rem', border: '1px solid rgba(168,85,247,0.15)', background: 'rgba(168,85,247,0.03)' }}>
-              <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--purple)', letterSpacing: '0.2em', marginBottom: '1rem' }}>ACHIEVEMENTS</p>
-              {[
-                'Vice Chairperson, IEEE PELS — within first 2 years',
-                'Secured corporate sponsorship from CHART',
-                'Organized 250+ participant hackathon',
-                'Recognized for leadership & organizational excellence',
-              ].map((a, i) => (
-                <div key={i} style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                  <span style={{ color: 'var(--purple)', marginTop: '2px', flexShrink: 0 }}>▸</span>
-                  <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', color: 'var(--grey)', lineHeight: 1.6 }}>{a}</p>
-                </div>
+              {CONTACT_SECTION.sub}
+            </p>
+            <div className="tags" style={{ marginTop: 18 }}>
+              {CONTACT_SECTION.chips.map((chip) => (
+                <span
+                  key={chip.label}
+                  className={`chip${chip.highlight ? ' hl' : ''}`}
+                >
+                  {chip.label}
+                </span>
               ))}
             </div>
-          </div>
+            <div className="mailrow">
+              <span className="mail" id="mail">
+                {SITE.email}
+              </span>
+              <MagneticButton
+                label={CONTACT_SECTION.copyButton.label}
+                hoverLabel={CONTACT_SECTION.copyButton.hoverLabel}
+                arrow="↗"
+                primary
+                magnetic
+                onClick={copyEmail}
+              />
+            </div>
+            <div className="socials">
+              {CONTACT_SECTION.socials.map((social) => (
+                <MagneticButton
+                  key={social.label}
+                  label={social.label}
+                  hoverLabel={social.hoverLabel}
+                  href={social.href}
+                  arrow={social.arrow}
+                  external={social.external}
+                  small
+                  magnetic
+                />
+              ))}
+            </div>
+          </Reveal>
 
-          {/* Right — form */}
-          <div style={{ opacity: visible ? 1 : 0, transform: visible ? 'translateX(0)' : 'translateX(30px)', transition: 'all 0.8s ease 0.3s' }}>
-            {sent ? (
-              <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '3rem', border: '1px solid rgba(168,85,247,0.3)', textAlign: 'center' }}>
-                <div style={{ fontSize: '3rem', color: 'var(--purple)' }}>✓</div>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', color: 'var(--purple)', fontWeight: 700 }}>Message Sent!</h3>
-                <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--grey)' }}>I&apos;ll get back to you soon.</p>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-                <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--purple)', letterSpacing: '0.2em', marginBottom: '0.5rem' }}>SEND A MESSAGE</p>
-                <div>
-                  <label style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--grey)', letterSpacing: '0.15em', display: 'block', marginBottom: '0.4rem' }}>NAME</label>
-                  <input type="text"
+          <Reveal>
+            <form
+              className="glass"
+              id="form"
+              noValidate
+              onSubmit={handleSubmit}
+            >
+              <div className="hp-field" aria-hidden="true">
+                <label htmlFor="fw">
+                  Website
+                  <input
+                    id="fw"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
                     autoComplete="off"
-                    value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Your name" style={{ ...inputStyle, caretColor: 'var(--purple)' }} onFocus={e => (e.target as HTMLInputElement).style.borderColor = 'var(--purple)'} onBlur={e => (e.target as HTMLInputElement).style.borderColor = 'rgba(168,85,247,0.2)'} />
-                </div>
-                <div>
-                  <label style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--grey)', letterSpacing: '0.15em', display: 'block', marginBottom: '0.4rem' }}>EMAIL</label>
-                  <input type="email"
-                    autoComplete="off"
-                    value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="your@email.com" style={{ ...inputStyle, caretColor: 'var(--purple)' }} onFocus={e => (e.target as HTMLInputElement).style.borderColor = 'var(--purple)'} onBlur={e => (e.target as HTMLInputElement).style.borderColor = 'rgba(168,85,247,0.2)'} />
-                </div>
-                <div>
-                  <label style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--grey)', letterSpacing: '0.15em', display: 'block', marginBottom: '0.4rem' }}>MESSAGE</label>
-                  <textarea value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} placeholder="What's on your mind?" rows={6} style={{ ...inputStyle, resize: 'none', caretColor: 'var(--purple)' }} onFocus={e => (e.target as HTMLTextAreaElement).style.borderColor = 'var(--purple)'} onBlur={e => (e.target as HTMLTextAreaElement).style.borderColor = 'rgba(168,85,247,0.2)'} />
-                </div>
-                {error && (
-                  <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: '#ff4444', marginTop: '-0.5rem' }}>
-                    ⚠ {error}
-                  </p>
-                )}
-                <button
-                  onClick={handleSubmit}
-                  style={{ background: 'var(--purple)', color: 'var(--navy)', border: 'none', padding: '1rem 2rem', fontFamily: 'var(--font-mono)', fontSize: '0.85rem', letterSpacing: '0.2em', textTransform: 'uppercase', fontWeight: 700, cursor: 'pointer', transition: 'all 0.3s', width: '100%' }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 0 25px rgba(168,85,247,0.5)'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none'; }}
-                >
-                  Send Message →
-                </button>
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </label>
               </div>
-            )}
-          </div>
+              <label htmlFor="fn">
+                {CONTACT_SECTION.form.nameLabel}
+                <input
+                  id="fn"
+                  name="name"
+                  placeholder={CONTACT_SECTION.form.namePlaceholder}
+                  autoComplete="name"
+                  required
+                  maxLength={120}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <label htmlFor="fe">
+                {CONTACT_SECTION.form.emailLabel}
+                <input
+                  id="fe"
+                  name="email"
+                  type="email"
+                  placeholder={CONTACT_SECTION.form.emailPlaceholder}
+                  autoComplete="email"
+                  required
+                  maxLength={254}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <label htmlFor="fm">
+                {CONTACT_SECTION.form.messageLabel}
+                <textarea
+                  id="fm"
+                  name="message"
+                  rows={5}
+                  placeholder={CONTACT_SECTION.form.messagePlaceholder}
+                  required
+                  maxLength={5000}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                />
+              </label>
+              <MagneticButton
+                type="submit"
+                label={
+                  submitting
+                    ? CONTACT_SECTION.form.submittingLabel
+                    : CONTACT_SECTION.form.submitLabel
+                }
+                hoverLabel={CONTACT_SECTION.form.submitHoverLabel}
+                arrow="→"
+                primary
+                magnetic
+                disabled={submitting}
+                style={{ justifySelf: 'start' }}
+              />
+            </form>
+          </Reveal>
         </div>
+      </section>
 
-        {/* Footer */}
-        <div style={{ marginTop: '5rem', paddingTop: '2rem', borderTop: '1px solid rgba(168,85,247,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--grey)' }}>© 2026 Hardik Agarwal</span>
-          <div style={{ display: 'flex', gap: '1.5rem' }}>
-            <a href="https://github.com/The-HARDIK" target="_blank" rel="noreferrer" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--grey)', textDecoration: 'none', transition: 'color 0.3s', letterSpacing: '0.1em' }} onMouseEnter={e => (e.currentTarget as HTMLAnchorElement).style.color = 'var(--purple)'} onMouseLeave={e => (e.currentTarget as HTMLAnchorElement).style.color = 'var(--grey)'}>GitHub</a>
-            <a href="https://www.linkedin.com/in/hardik" target="_blank" rel="noreferrer" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--grey)', textDecoration: 'none', transition: 'color 0.3s', letterSpacing: '0.1em' }} onMouseEnter={e => (e.currentTarget as HTMLAnchorElement).style.color = 'var(--purple)'} onMouseLeave={e => (e.currentTarget as HTMLAnchorElement).style.color = 'var(--grey)'}>LinkedIn</a>
-          </div>
-        </div>
-
-      </div>
-    </section>
+      <footer className="wrap">
+        <span>{SITE.footer.copyright}</span>
+        <span>{SITE.footer.hint}</span>
+      </footer>
+    </>
   );
 }
